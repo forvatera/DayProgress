@@ -117,6 +117,7 @@ final class DayClock: ObservableObject {
     @Published var customEndMinutes: Int {
         didSet { defaults.set(customEndMinutes, forKey: Key.customEnd) }
     }
+    @Published var isPositioningCard = false
     @Published var showFloatingCard: Bool {
         didSet { defaults.set(showFloatingCard, forKey: Key.showFloatingCard) }
     }
