@@ -28,7 +28,7 @@ final class PopoverClockModel: ObservableObject {
         [clock.mode.rawValue, String(clock.customStartMinutes), String(clock.customEndMinutes),
          String(clock.showFloatingCard), clock.cardSize.rawValue, clock.cardStyle.rawValue,
          clock.language.rawValue, clock.progressMode.rawValue, clock.percentPrecision.rawValue,
-         clock.timeZoneID] + TimeZoneOption.all.map { clock.zoneLabel(for: $0) }
+         clock.menuBarValueStyle.rawValue, clock.menuBarIconStyle.rawValue, clock.timeZoneID] + TimeZoneOption.all.map { clock.zoneLabel(for: $0) }
     }
 }
 
@@ -231,6 +231,28 @@ struct PopoverView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 168)
+            }
+
+            settingRow(clock.t("菜单栏数值", "Menu bar value")) {
+                Picker("", selection: binding(\.menuBarValueStyle)) {
+                    ForEach(MenuBarValueStyle.allCases) { style in
+                        Text(style.title(clock.language)).tag(style)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(width: 140)
+            }
+
+            settingRow(clock.t("菜单栏图标", "Menu bar icon")) {
+                Picker("", selection: binding(\.menuBarIconStyle)) {
+                    ForEach(MenuBarIconStyle.allCases) { style in
+                        Text(style.title(clock.language)).tag(style)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(width: 140)
             }
 
             settingRow(clock.t("百分比", "Percent")) {
