@@ -26,7 +26,7 @@ final class PopoverClockModel: ObservableObject {
 
     private static func signature(_ clock: DayClock) -> [String] {
         [clock.mode.rawValue, String(clock.customStartMinutes), String(clock.customEndMinutes),
-         String(clock.showFloatingCard), clock.cardSize.rawValue, clock.cardStyle.rawValue,
+         String(clock.showFloatingCard), String(clock.isPositioningCard), clock.cardSize.rawValue, clock.cardStyle.rawValue,
          clock.language.rawValue, clock.progressMode.rawValue, clock.percentPrecision.rawValue,
          clock.menuBarValueStyle.rawValue, clock.menuBarIconStyle.rawValue, clock.timeZoneID] + TimeZoneOption.all.map { clock.zoneLabel(for: $0) }
     }
@@ -283,6 +283,20 @@ struct PopoverView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if clock.showFloatingCard && !clock.isWindowComplete {
+                settingRow(clock.t("浮窗位置", "Card position")) {
+                    Button(clock.isPositioningCard ? clock.t("完成", "Done moving") : clock.t("移动浮窗", "Move card")) {
+                        clock.isPositioningCard.toggle()
+                    }
+                }
+                if clock.isPositioningCard {
+                    Text(clock.t("拖动浮窗到所需位置，然后点完成。", "Drag the card to the desired position, then click Done moving."))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             if clock.showFloatingCard {
