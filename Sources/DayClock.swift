@@ -97,6 +97,8 @@ final class DayClock: ObservableObject {
         static let language = "language"
         static let progressMode = "progressMode"
         static let percentPrecision = "percentPrecision"
+        static let menuBarValueStyle = "menuBarValueStyle"
+        static let menuBarIconStyle = "menuBarIconStyle"
         static let timeZoneID = "timeZoneID"
         static let floatingX = "floatingX"
         static let floatingY = "floatingY"
@@ -132,6 +134,12 @@ final class DayClock: ObservableObject {
     }
     @Published var percentPrecision: PercentPrecision {
         didSet { defaults.set(percentPrecision.rawValue, forKey: Key.percentPrecision) }
+    }
+    @Published var menuBarValueStyle: MenuBarValueStyle {
+        didSet { defaults.set(menuBarValueStyle.rawValue, forKey: Key.menuBarValueStyle) }
+    }
+    @Published var menuBarIconStyle: MenuBarIconStyle {
+        didSet { defaults.set(menuBarIconStyle.rawValue, forKey: Key.menuBarIconStyle) }
     }
     @Published var timeZoneID: String {
         didSet { defaults.set(timeZoneID, forKey: Key.timeZoneID) }
@@ -177,6 +185,8 @@ final class DayClock: ObservableObject {
             Key.cardStyle: CardStyle.dark.rawValue,
             Key.progressMode: ProgressMode.elapsed.rawValue,
             Key.percentPrecision: PercentPrecision.decimal.rawValue,
+            Key.menuBarValueStyle: MenuBarValueStyle.percent.rawValue,
+            Key.menuBarIconStyle: MenuBarIconStyle.hourglass.rawValue,
             Key.timeZoneID: TimeZoneOption.systemID,
         ])
         self.now = dateProvider()
@@ -189,6 +199,8 @@ final class DayClock: ObservableObject {
         self.language = Language(rawValue: defaults.string(forKey: Key.language) ?? "") ?? .systemDefault
         self.progressMode = ProgressMode(rawValue: defaults.string(forKey: Key.progressMode) ?? "") ?? .elapsed
         self.percentPrecision = PercentPrecision(rawValue: defaults.string(forKey: Key.percentPrecision) ?? "") ?? .decimal
+        self.menuBarValueStyle = MenuBarValueStyle(rawValue: defaults.string(forKey: Key.menuBarValueStyle) ?? "") ?? .percent
+        self.menuBarIconStyle = MenuBarIconStyle(rawValue: defaults.string(forKey: Key.menuBarIconStyle) ?? "") ?? .hourglass
         self.timeZoneID = defaults.string(forKey: Key.timeZoneID) ?? TimeZoneOption.systemID
 
         if startsTimer {
@@ -347,6 +359,17 @@ final class DayClock: ObservableObject {
 
     var percentText: String {
         percentPrecision.format(displayedProgress)
+    }
+
+    /// Hours follow the same elapsed/remaining choice as the percentage.
+    var menuBarValueText: String {
+        switch menuBarValueStyle {
+        case .percent: return percentText
+        case .hours:
+            let seconds = progressMode == .elapsed ? elapsed : remaining
+            let hours = floor(seconds / 3600 * 10 + 1e-9) / 10
+            return String(format: "%.1f h", hours)
+        }
     }
 
     var displayCaption: String {
