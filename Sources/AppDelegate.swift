@@ -278,6 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 panel.orderOut(nil)
             }
         } else if hiddenForHover {
+            // Require three continuous seconds outside the card before restoring it.
             if let clearSince = hoverClearSince {
                 if now - clearSince >= 3 {
                     hiddenForHover = false
