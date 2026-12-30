@@ -29,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hostingView: NSHostingView<FloatingCardView>?
     private var cancellables: Set<AnyCancellable> = []
     private var welcomeWindow: NSWindow?
+    private var hoverTimer: Timer?
+    private var hoverClearSince: TimeInterval?
+    private var hiddenForHover = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -232,7 +235,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if panel == nil { createPanel(clock: clock) }
             clampPanelIntoView()
             panel?.orderFrontRegardless()
+            startHoverMonitoring()
         } else {
+            stopHoverMonitoring()
             guard let panel else { return }
             persistPosition()
             NotificationCenter.default.removeObserver(self, name: NSWindow.didMoveNotification, object: panel)
@@ -245,11 +250,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func startHoverMonitoring() {
+        guard hoverTimer == nil else { return }
+        let timer = Timer(timeInterval: 0.05, target: self, selector: #selector(checkCardHover), userInfo: nil, repeats: true)
+        timer.tolerance = 0.02
+        RunLoop.main.add(timer, forMode: .common)
+        hoverTimer = timer
+        checkCardHover()
+    }
+
+    private func stopHoverMonitoring() {
+        hoverTimer?.invalidate()
+        hoverTimer = nil
+        hoverClearSince = nil
+        hiddenForHover = false
+    }
+
+    @objc private func checkCardHover() {
+        guard let panel else { return }
+        let pointer = NSEvent.mouseLocation
+        let now = ProcessInfo.processInfo.systemUptime
+        let hoverArea = panel.frame.insetBy(dx: -16, dy: -16)
+        if hoverArea.contains(pointer) {
+            hoverClearSince = nil
+            if !hiddenForHover {
+                hiddenForHover = true
+                panel.orderOut(nil)
+            }
+        } else if hiddenForHover {
+            if let clearSince = hoverClearSince {
+                if now - clearSince >= 3 {
+                    hiddenForHover = false
+                    hoverClearSince = nil
+                    panel.orderFrontRegardless()
+                }
+            } else {
+                hoverClearSince = now
+            }
+        }
+    }
+
     @objc private func refreshClock() {
         clock.refresh()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        stopHoverMonitoring()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         NotificationCenter.default.removeObserver(self)
     }
