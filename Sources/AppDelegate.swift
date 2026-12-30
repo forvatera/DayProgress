@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
-        if clock.showFloatingCard { setPanelVisible(true) }
+        updatePanelForSession()
 
         NotificationCenter.default.addObserver(
             self,
@@ -45,11 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil
         )
 
-        clock.$showFloatingCard
-            .removeDuplicates()
+        clock.objectWillChange
             .receive(on: RunLoop.main)
-            .sink { [weak self] visible in
-                self?.setPanelVisible(visible)
+            .sink { [weak self] in
+                self?.updatePanelForSession()
             }
             .store(in: &cancellables)
 
@@ -227,6 +226,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         panel.hasShadow = cardStyle != .plain
         panel.invalidateShadow()
+    }
+
+    private func updatePanelForSession() {
+        let shouldShow = clock.showFloatingCard && !clock.isWindowComplete
+        if shouldShow != (panel != nil) {
+            setPanelVisible(shouldShow)
+        }
     }
 
     func setPanelVisible(_ visible: Bool) {
