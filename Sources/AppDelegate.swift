@@ -6,6 +6,15 @@ import SwiftUI
 final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
+    var isPositioning = false
+
+    override func sendEvent(_ event: NSEvent) {
+        if isPositioning && event.type == .leftMouseDown {
+            performDrag(with: event)
+            return
+        }
+        super.sendEvent(event)
+    }
 }
 
 @MainActor
@@ -230,8 +239,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updatePanelForSession() {
         let shouldShow = clock.showFloatingCard && !clock.isWindowComplete
+        if !shouldShow && clock.isPositioningCard { clock.isPositioningCard = false }
         if shouldShow != (panel != nil) {
             setPanelVisible(shouldShow)
+        }
+        updatePositioningMode()
+    }
+
+    private func updatePositioningMode() {
+        guard let panel = panel as? FloatingPanel else { return }
+        if panel.isPositioning != clock.isPositioningCard {
+            panel.isPositioning = clock.isPositioningCard
+            if panel.isPositioning {
+                stopHoverMonitoring()
+                panel.orderFrontRegardless()
+            } else {
+                startHoverMonitoring()
+            }
         }
     }
 
@@ -257,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startHoverMonitoring() {
-        guard hoverTimer == nil else { return }
+        guard hoverTimer == nil, !clock.isPositioningCard else { return }
         let timer = Timer(timeInterval: 0.05, target: self, selector: #selector(checkCardHover), userInfo: nil, repeats: true)
         timer.tolerance = 0.02
         RunLoop.main.add(timer, forMode: .common)
