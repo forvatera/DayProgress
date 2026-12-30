@@ -42,7 +42,7 @@ struct ClockTests {
         date = date.addingTimeInterval(80)
         clock.refresh()
         try! await Task.sleep(nanoseconds: 50_000_000)
-        assert(model.display.percent == "50.1%")
+        assert(model.display.value == "50.1%")
         assert(publications == 1)
         clock.language = .english
         try! await Task.sleep(nanoseconds: 50_000_000)
@@ -50,7 +50,7 @@ struct ClockTests {
         assert(publications == 2, "Accessibility caption must update with language")
         clock.timeZoneID = "Asia/Shanghai"
         try! await Task.sleep(nanoseconds: 50_000_000)
-        assert(model.display.percent == clock.percentText)
+        assert(model.display.value == clock.percentText)
         assert(clock.todayTitle.contains("Oct"))
         withExtendedLifetime(subscription) {}
         weak var released: MenuBarDisplayModel?
@@ -59,6 +59,36 @@ struct ClockTests {
             released = transient
         }
         assert(released == nil, "Clock subscription must not retain its display model")
-        print("Clock boundary, precision, timezone and localization checks passed")
+        clock.timeZoneID = "UTC"
+        clock.mode = .natural
+        date = ISO8601DateFormatter().date(from: "2026-10-28T01:30:00Z")!
+        clock.refresh()
+        clock.menuBarValueStyle = .hours
+        clock.progressMode = .elapsed
+        assert(clock.menuBarValueText == "1.5 h")
+        clock.progressMode = .remaining
+        assert(clock.menuBarValueText == "22.5 h")
+        clock.menuBarIconStyle = .pie
+        assert(MenuBarDisplay(clock: clock).icon == .pie)
+        assert(defaults.string(forKey: DayClock.Key.menuBarIconStyle) == "pie")
+        assert(defaults.string(forKey: DayClock.Key.menuBarValueStyle) == "hours")
+        clock.mode = .custom
+        clock.customStartMinutes = 8 * 60
+        clock.customEndMinutes = 12 * 60
+        date = ISO8601DateFormatter().date(from: "2026-10-28T12:00:00Z")!
+        clock.refresh()
+        assert(clock.isWindowComplete)
+        date = ISO8601DateFormatter().date(from: "2026-10-29T08:00:00Z")!
+        clock.refresh()
+        assert(!clock.isWindowComplete)
+        clock.customStartMinutes = 22 * 60
+        clock.customEndMinutes = 6 * 60
+        date = ISO8601DateFormatter().date(from: "2026-10-29T05:00:00Z")!
+        clock.refresh()
+        assert(!clock.isWindowComplete)
+        date = ISO8601DateFormatter().date(from: "2026-10-29T06:00:00Z")!
+        clock.refresh()
+        assert(clock.isWindowComplete)
+        print("Clock boundary, precision, timezone, localization and menu bar checks passed")
     }
 }
