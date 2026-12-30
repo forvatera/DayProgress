@@ -99,3 +99,39 @@ struct TimeZoneOption: Identifiable, Hashable {
         language == .chinese ? zh : en
     }
 }
+
+/// Menu bar text can show progress as a percentage or as decimal hours.
+enum MenuBarValueStyle: String, CaseIterable, Identifiable {
+    case percent, hours
+    var id: String { rawValue }
+
+    func title(_ language: Language) -> String {
+        switch (self, language) {
+        case (.percent, .chinese): return "百分比"
+        case (.hours, .chinese): return "小时"
+        case (.percent, .english): return "Percent"
+        case (.hours, .english): return "Hours"
+        }
+    }
+}
+
+/// Visual style of the menu bar progress indicator.
+enum MenuBarIconStyle: String, CaseIterable, Identifiable {
+    case hourglass, pie, ring, bar, clock
+    var id: String { rawValue }
+
+    func title(_ language: Language) -> String {
+        switch (self, language) {
+        case (.hourglass, .chinese): return "沙漏"
+        case (.pie, .chinese): return "饼图"
+        case (.ring, .chinese): return "圆环"
+        case (.bar, .chinese): return "进度条"
+        case (.clock, .chinese): return "时钟"
+        case (.hourglass, .english): return "Hourglass"
+        case (.pie, .english): return "Pie chart"
+        case (.ring, .english): return "Ring"
+        case (.bar, .english): return "Progress bar"
+        case (.clock, .english): return "Clock face"
+        }
+    }
+}
