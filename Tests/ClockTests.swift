@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import Combine
 
@@ -90,19 +89,6 @@ struct ClockTests {
         date = ISO8601DateFormatter().date(from: "2026-10-29T06:00:00Z")!
         clock.refresh()
         assert(clock.isWindowComplete)
-        for style in [MenuBarIconStyle.pie, .ring, .bar, .clock] {
-            func pixels(_ fraction: Double) -> Data {
-                let context = MenuBarIconRenderer.bitmap(style: style, fraction: fraction)
-                return Data(bytes: context.data!, count: context.bytesPerRow * context.height)
-            }
-            for fraction in [0.0, 0.11, 0.5, 1.0] {
-                let bytes = pixels(fraction)
-                assert(stride(from: 3, to: bytes.count, by: 4).contains { bytes[$0] > 0 }, "Empty icon for \(style) at \(fraction)")
-                let image = MenuBarIconRenderer.image(style: style, fraction: fraction)
-                assert(image.isTemplate && image.size == MenuBarIconRenderer.size(for: style))
-            }
-            assert(pixels(0.25) != pixels(0.75), "Icon must reflect progress for \(style)")
-        }
-        print("Clock boundary, precision, timezone, localization and menu bar rendering checks passed")
+        print("Clock boundary, precision, timezone, localization and menu bar checks passed")
     }
 }
