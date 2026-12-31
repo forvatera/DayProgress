@@ -13,6 +13,7 @@ struct FloatingCardView: View {
 
     var body: some View {
         content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .frame(width: cardSize.size.width, height: cardSize.size.height)
             .background(background)
             .overlay(border)
@@ -64,7 +65,6 @@ struct FloatingCardView: View {
                     .minimumScaleFactor(0.75)
             }
 
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
@@ -87,7 +87,6 @@ struct FloatingCardView: View {
                     .minimumScaleFactor(0.75)
             }
 
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
