@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import SwiftUI
 
@@ -53,67 +54,99 @@ struct MenuBarLabel: View {
     }
 
     @ViewBuilder private var glyph: some View {
-        let fraction = model.display.fraction
-        switch model.display.icon {
-        case .hourglass:
+        if model.display.icon == .hourglass {
             Image(systemName: "hourglass")
                 .font(.system(size: 11, weight: .medium))
-        case .pie:
-            ZStack {
-                MenuPieSlice(fraction: fraction).fill(.primary)
-                Circle().strokeBorder(.primary, lineWidth: 1)
-            }.frame(width: 13, height: 13)
-        case .ring:
-            ZStack {
-                Circle().strokeBorder(.primary.opacity(0.35), lineWidth: 1.5)
-                Circle().trim(from: 0, to: CGFloat(fraction))
-                    .stroke(.primary, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .padding(0.75)
-            }.frame(width: 13, height: 13)
-        case .bar:
-            ZStack(alignment: .leading) {
-                Capsule().strokeBorder(.primary, lineWidth: 1)
-                GeometryReader { geometry in
-                    Capsule().fill(.primary)
-                        .frame(width: geometry.size.width * CGFloat(fraction))
-                }.padding(1.5)
-            }.frame(width: 16, height: 6)
-        case .clock:
-            ZStack {
-                Circle().strokeBorder(.primary, lineWidth: 1)
-                MenuClockHands(fraction: fraction)
-                    .stroke(.primary, style: StrokeStyle(lineWidth: 1, lineCap: .round))
-            }.frame(width: 13, height: 13)
+        } else {
+            Image(nsImage: MenuBarIconRenderer.image(style: model.display.icon, fraction: model.display.fraction))
+                .renderingMode(.template)
         }
     }
 }
 
-private struct MenuPieSlice: Shape {
-    let fraction: Double
-    func path(in rect: CGRect) -> Path {
-        guard fraction > 0 else { return Path() }
-        if fraction >= 1 { return Path(ellipseIn: rect) }
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        var path = Path()
-        path.move(to: center)
-        path.addArc(center: center, radius: min(rect.width, rect.height) / 2,
-                    startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * fraction), clockwise: false)
-        path.closeSubpath()
-        return path
+/// MenuBarExtra reliably hosts Image labels. Draw template images at Retina resolution.
+enum MenuBarIconRenderer {
+    static func size(for style: MenuBarIconStyle) -> CGSize {
+        style == .bar ? CGSize(width: 17, height: 9) : CGSize(width: 15, height: 15)
     }
-}
 
-private struct MenuClockHands: Shape {
-    let fraction: Double
-    func path(in rect: CGRect) -> Path {
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let radius = min(rect.width, rect.height) * 0.32
-        let angle = CGFloat(fraction) * .pi * 2 - .pi / 2
-        var path = Path()
-        path.move(to: CGPoint(x: center.x, y: center.y - radius))
-        path.addLine(to: center)
-        path.addLine(to: CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius))
-        return path
+    static func image(style: MenuBarIconStyle, fraction: Double) -> NSImage {
+        let bitmap = bitmap(style: style, fraction: fraction)
+        let result = NSImage(cgImage: bitmap.makeImage()!, size: size(for: style))
+        result.isTemplate = true
+        return result
+    }
+
+    static func bitmap(style: MenuBarIconStyle, fraction: Double) -> CGContext {
+        let size = size(for: style)
+        let context = CGContext(data: nil, width: Int(size.width * 2), height: Int(size.height * 2),
+                                bitsPerComponent: 8, bytesPerRow: Int(size.width * 2) * 4,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        context.scaleBy(x: 2, y: 2)
+        context.setAllowsAntialiasing(true)
+        context.setShouldAntialias(true)
+        context.setLineCap(.round)
+        let f = min(max(fraction, 0), 1)
+        let white = CGColor(gray: 1, alpha: 1)
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let radius: CGFloat = 6
+        let circle = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+        let start = CGFloat.pi / 2
+        let end = start - CGFloat(f) * .pi * 2
+        switch style {
+        case .hourglass:
+            break // The original SF Symbol is used for this style.
+        case .pie:
+            context.setFillColor(white)
+            if f >= 1 {
+                context.fillEllipse(in: circle)
+            } else if f > 0 {
+                context.move(to: center)
+                context.addArc(center: center, radius: radius, startAngle: start, endAngle: end, clockwise: true)
+                context.closePath()
+                context.fillPath()
+            }
+            context.setStrokeColor(white)
+            context.setLineWidth(1)
+            context.strokeEllipse(in: circle)
+        case .ring:
+            context.setStrokeColor(CGColor(gray: 1, alpha: 0.35))
+            context.setLineWidth(1.7)
+            context.strokeEllipse(in: circle)
+            if f > 0 {
+                context.setStrokeColor(white)
+                if f >= 1 { context.strokeEllipse(in: circle) }
+                else {
+                    context.addArc(center: center, radius: radius, startAngle: start, endAngle: end, clockwise: true)
+                    context.strokePath()
+                }
+            }
+        case .bar:
+            let bar = CGRect(x: 1, y: 1.5, width: 15, height: 6)
+            let outline = CGPath(roundedRect: bar, cornerWidth: 3, cornerHeight: 3, transform: nil)
+            context.setStrokeColor(white)
+            context.setLineWidth(1)
+            context.addPath(outline)
+            context.strokePath()
+            if f > 0 {
+                context.saveGState()
+                context.addPath(outline)
+                context.clip()
+                context.setFillColor(white)
+                context.fill(CGRect(x: 2, y: 2.5, width: 13 * CGFloat(f), height: 4))
+                context.restoreGState()
+            }
+        case .clock:
+            context.setStrokeColor(white)
+            context.setLineWidth(1)
+            context.strokeEllipse(in: circle)
+            context.setLineWidth(1.2)
+            context.move(to: CGPoint(x: center.x, y: center.y + 4))
+            context.addLine(to: center)
+            context.addLine(to: CGPoint(x: center.x + cos(end) * 4, y: center.y + sin(end) * 4))
+            context.strokePath()
+        }
+        return context
     }
 }
