@@ -11,10 +11,29 @@ struct FloatingCardView: View {
         clock.cardStyle == .plain ? 0.75 : 0
     }
 
+    @MainActor
+    static func preferredSize(clock: DayClock) -> NSSize {
+        let hosting = NSHostingView(rootView: FloatingCardView(clock: clock))
+        let size = hosting.fittingSize
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else {
+            return clock.cardSize.size
+        }
+        return NSSize(width: ceil(size.width), height: ceil(size.height))
+    }
+
+    @ViewBuilder
+    private var sizedContent: some View {
+        if cardSize == .mini {
+            content.frame(width: cardSize.size.width, height: cardSize.size.height)
+        } else {
+            content
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(height: cardSize.size.height)
+        }
+    }
+
     var body: some View {
-        content
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            .frame(width: cardSize.size.width, height: cardSize.size.height)
+        sizedContent
             .background(background)
             .overlay(border)
             .clipShape(RoundedRectangle(cornerRadius: cardSize.cornerRadius, style: .continuous))
@@ -66,7 +85,7 @@ struct FloatingCardView: View {
             }
 
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 16)
         .padding(.vertical, 14)
     }
 
@@ -88,7 +107,7 @@ struct FloatingCardView: View {
             }
 
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 12)
         .padding(.vertical, 12)
     }
 
