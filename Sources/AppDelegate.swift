@@ -7,9 +7,12 @@ final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
     var isPositioning = false
+    private(set) var isDraggingCard = false
 
     override func sendEvent(_ event: NSEvent) {
-        if isPositioning && event.type == .leftMouseDown {
+        if event.type == .leftMouseDown && (isPositioning || event.modifierFlags.contains(.option)) {
+            isDraggingCard = true
+            defer { isDraggingCard = false }
             performDrag(with: event)
             return
         }
@@ -41,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hoverTimer: Timer?
     private var hoverClearSince: TimeInterval?
     private var hiddenForHover = false
+    private var panelSizingSignature: [String] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -151,8 +155,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - 浮窗
 
     private func createPanel(clock: DayClock) {
-        let card = clock.cardSize
-        let contentSize = card.size
+        let contentSize = FloatingCardView.preferredSize(clock: clock)
+        panelSizingSignature = sizingSignature
         let panel = FloatingPanel(
             contentRect: NSRect(origin: .zero, size: contentSize),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -194,9 +198,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
+    private var sizingSignature: [String] {
+        [String(describing: clock.cardSize), clock.percentText, clock.displayCaption, clock.cardSecondaryText]
+    }
+
     private func apply(cardSize: CardSize) {
         guard let panel, let container = panel.contentView else { return }
-        let newSize = cardSize.size
+        let newSize = FloatingCardView.preferredSize(clock: clock)
+        panelSizingSignature = sizingSignature
+        guard panel.frame.size != newSize else {
+            effectView?.layer?.cornerRadius = cardSize.cornerRadius
+            return
+        }
         var frame = panel.frame
         let topRight = NSPoint(x: frame.maxX, y: frame.maxY)
         frame.size = newSize
@@ -242,6 +255,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !shouldShow && clock.isPositioningCard { clock.isPositioningCard = false }
         if shouldShow != (panel != nil) {
             setPanelVisible(shouldShow)
+        }
+        if panel != nil && panelSizingSignature != sizingSignature {
+            apply(cardSize: clock.cardSize)
         }
         updatePositioningMode()
     }
@@ -298,6 +314,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func checkCardHover() {
         guard let panel else { return }
+        // Holding Option reveals the card and allows dragging even when hover hiding is active.
+        if clock.isPositioningCard || NSEvent.modifierFlags.contains(.option) || (panel as? FloatingPanel)?.isDraggingCard == true {
+            hoverClearSince = nil
+            if hiddenForHover {
+                hiddenForHover = false
+                panel.orderFrontRegardless()
+            }
+            return
+        }
         let pointer = NSEvent.mouseLocation
         let now = ProcessInfo.processInfo.systemUptime
         let hoverArea = panel.frame.insetBy(dx: -16, dy: -16)
