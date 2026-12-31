@@ -61,7 +61,7 @@ struct PanelTests {
         }
         assert(defaults.object(forKey: DayClock.Key.floatingTopRightX) != nil)
         delegate.setPanelVisible(true)
-        assert(delegate.panel?.frame.size == clock.cardSize.size)
+        assert(delegate.panel?.frame.size == FloatingCardView.preferredSize(clock: clock))
         delegate.setPanelVisible(false)
         print("100 panel show/hide and glass/dark lifecycle checks passed")
     }
